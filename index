@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Підсумковий екзамен • Академія Python</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #060b13;
+            --bg-panel: #0c1421;
+            --bg-card: #101a2b;
+        }
+        body {
+            background-color: var(--bg-main);
+            background-image: 
+                radial-gradient(circle at 12% 12%, rgba(16, 185, 129, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 88% 18%, rgba(14, 165, 233, 0.1) 0%, transparent 40%);
+            background-attachment: fixed;
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #060b13; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+
+        .panel-box {
+            background: rgba(12, 20, 33, 0.96);
+            border: 1px solid rgba(30, 41, 59, 0.9);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.65);
+        }
+        .card-box {
+            background: rgba(16, 26, 43, 0.9);
+            border: 1px solid rgba(30, 41, 59, 0.95);
+        }
+        .code-editor {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #04080e;
+            color: #34d399;
+            caret-color: #38bdf8;
+            line-height: 1.6;
+            tab-size: 4;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .grade-card {
+            transition: all 0.2s ease;
+            border: 1.5px solid rgba(30, 41, 59, 0.9);
+        }
+        .grade-card.selected {
+            background: rgba(16, 185, 129, 0.14);
+            border-color: #10b981;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+        }
+        .task-tab.active {
+            background: rgba(16, 185, 129, 0.18);
+            border-color: #10b981;
+            color: #ffffff;
+        }
+        .task-tab.done {
+            border-color: rgba(16, 185, 129, 0.6);
+            color: #34d399;
+        }
+        .section-switch.active {
+            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+            color: #04130e;
+            font-weight: 900;
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.4);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-slate-950" oncontextmenu="return false;">
+
+    <!-- ВЕРХНЯ ШАПКА ЕКЗАМЕНУ -->
+    <header class="h-16 border-b border-slate-800/90 bg-[#060b13]/95 sticky top-0 z-40 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-950/90 border border-emerald-500/40 flex items-center justify-center text-xl shadow-inner">
+                🐍
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-bold text-sm sm:text-base text-emerald-400 tracking-tight">
+                        Діагностична контрольна робота • Python
+                    </h1>
+                    <span id="headerGradeBadge" class="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-500/40 text-sky-300 font-mono text-[11px] font-bold">
+                        Рівень не обрано
+                    </span>
+                </div>
+                <span class="block text-[11px] text-slate-400">Суворий контроль знань без підказок • 12-бальна шкала НУШ</span>
+            </div>
+        </div>
+
+        <!-- Таймер, античіт-лічильник, учень та вихід -->
+        <div class="flex items-center gap-2.5">
+            <div title="Кількість перемикань вкладки або виходу з вікна під час контрольної" class="px-3 py-1 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-300 font-mono text-xs font-bold flex items-center gap-1.5">
+                <span>👁️ Фокус-контроль:</span>
+                <span id="focusViolationsCount" class="text-rose-400 font-black">0</span>
+            </div>
+
+            <div class="px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-amber-300 font-mono text-xs font-bold flex items-center gap-1.5">
+                <span>⏱️</span>
+                <span id="examTimerDisplay">45:00</span>
+            </div>
+
+            <div id="studentHeaderInfo" class="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-mono text-emerald-300">
+                <span>👤</span>
+                <span id="studentHeaderName">—</span>
+            </div>
+
+            <button type="button" onclick="window.logoutStudent()" class="px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-rose-300 text-xs font-bold transition cursor-pointer">
+                Вийти 🚪
+            </button>
+        </div>
+    </header>
+
+    <!-- СПОВІЩЕННЯ СИСТЕМИ (ЗАМІСТЬ ALERT/CONFIRM) -->
+    <div id="toastBanner" style="display: none;" class="fixed top-20 right-5 z-50 max-w-md panel-box p-4 rounded-2xl border-l-4 border-l-emerald-500 text-xs text-white shadow-2xl flex items-start justify-between gap-3">
+        <div id="toastMessage" class="leading-relaxed font-medium"></div>
+        <button type="button" onclick="document.getElementById('toastBanner').style.display='none'" class="text-slate-400 hover:text-white font-bold">✕</button>
+    </div>
+
+    <!-- ОСНОВНИЙ РОБОЧИЙ ПРОСТІР -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- ЛІВА ТА ЦЕНТРАЛЬНА ОБЛАСТЬ (8 КОЛОНОК): ПРАКТИКА + 30 ПИТАНЬ ТЕСТУ -->
+        <div class="lg:col-span-8 space-y-5">
+
+            <!-- ПЕРЕМИКАЧ МІЖ ЧАСТИНОЮ 1 (ПРАКТИКА 1-6 БАЛІВ) ТА ЧАСТИНОЮ 2 (ТЕОРІЯ 7-12 БАЛІВ) -->
+            <div class="panel-box p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+                    <button type="button" id="btnSwitchPart1" onclick="window.switchExamPart(1)" class="section-switch active py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-between border border-slate-800 cursor-pointer transition">
+                        <span>💻 ЧАСТИНА 1. Практичний код (6 задач)</span>
+                        <span class="px-2 py-0.5 rounded bg-black/25 font-mono text-[11px]">Бали: 1–6</span>
+                    </button>
+                    <button type="button" id="btnSwitchPart2" onclick="window.switchExamPart(2)" class="section-switch py-3 px-4 rounded-xl bg-slate-900/90 text-slate-300 hover:text-white text-xs sm:text-sm font-bold flex items-center justify-between border border-slate-800 cursor-pointer transition">
+                        <span>📋 ЧАСТИНА 2. Профільний тест (30 питань)</span>
+                        <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono text-[11px]">Бали: 7–12</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ЧАСТИНА 1: ПРАКТИЧНІ ЗАВДАННЯ (НАПИСАННЯ КОДУ PYTHON З НУЛЯ БЕЗ ПІДКАЗОК) -->
+            <section id="examPart1" class="panel-box rounded-2xl p-5 sm:p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold">
+                            ЧАСТИНА 1 • НАПИСАННЯ КОДУ PYTHON З НУЛЯ (БЕЗ ШАБЛОНІВ ТА ПІДКАЗОК)
+                        </span>
+                        <h2 class="text-lg sm:text-xl font-black text-white mt-0.5">
+                            Сходинки практичної майстерності (від 1 до 6 балів)
+                        </h2>
+                    </div>
+                    <span class="px-3 py-1 rounded-xl bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-mono text-xs font-bold">
+                        Кожна задача = +1 бал
+                    </span>
+                </div>
+
+                <!-- Навігація по 6 практичних задачах -->
+                <div id="practiceTabsContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2"></div>
+
+                <!-- Умова активної практичної задачі -->
+                <div class="card-box rounded-2xl p-5 space-y-3 border-l-4 border-l-emerald-500">
+                    <div class="flex items-center justify-between">
+                        <span id="practiceTaskLevelBadge" class="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-xs font-bold">
+                            Завдання №1 (Рівень на 1 бал)
+                        </span>
+                        <span id="practiceTaskStatus" class="text-xs font-mono text-slate-400">
+                            Статус: Очікує розв'язання
+                        </span>
+                    </div>
+                    <h3 id="practiceTaskTitle" class="text-base font-black text-white"></h3>
+                    <div id="practiceTaskDescription" class="text-xs sm:text-sm text-slate-300 leading-relaxed space-y-2"></div>
+                    <div id="practiceTaskIO" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 font-mono text-xs"></div>
+                </div>
+
+                <!-- Редактор коду Python (без підказок і без Ctrl+V) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <label class="font-bold text-slate-300 font-mono flex items-center gap-2">
+                            <span>⌨️ Ваш код мовою Python:</span>
+                            <span class="text-[10px] text-rose-400 font-normal">(Вставку Ctrl+V заблоковано)</span>
+                        </label>
+                        <button type="button" onclick="window.clearCurrentCode()" class="text-[11px] text-slate-400 hover:text-rose-400 font-mono cursor-pointer">
+                            Очистити поле
+                        </button>
+                    </div>
+
+                    <textarea id="pythonCodeInput" rows="8" spellcheck="false" placeholder="# Напишіть ваш код Python самостійно тут..." class="code-editor w-full p-4 rounded-2xl border border-slate-700 focus:border-emerald-500 focus:outline-none text-xs sm:text-sm"></textarea>
+                </div>
+
+                <!-- Кнопки запуску та перевірки -->
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <button type="button" onclick="window.verifyPythonTask()" class="flex-1 py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer shadow-lg shadow-emerald-500/20">
+                        ▶ Запустити автоперевірку коду та зарахувати бал
+                    </button>
+                    <button type="button" onclick="window.nextPracticeTask()" class="py-3.5 px-5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition cursor-pointer">
+                        Наступна задача →
+                    </button>
+                </div>
+
+                <!-- Консоль результату перевірки -->
+                <div class="p-4 rounded-xl bg-[#04070d] border border-slate-800 font-mono text-xs space-y-1">
+                    <div class="text-[10px] uppercase text-slate-500 font-bold">Термінал автоперевірки:</div>
+                    <div id="codeConsoleOutput" class="text-slate-400 whitespace-pre-wrap">Очікування запуску програми...</div>
+                </div>
+            </section>
+
+            <!-- ЧАСТИНА 2: ВЕЛИКИЙ ТЕОРЕТИЧНИЙ ЕКЗАМЕН ІЗ 30 ЗАПИТАНЬ -->
+            <section id="examPart2" style="display: none;" class="panel-box rounded-2xl p-5 sm:p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-wider text-sky-400 font-bold">
+                            ЧАСТИНА 2 • ПЕРЕВІРКА РОЗУМІННЯ КОДУ ТА ТЕОРІЇ PYTHON (30 ЗАПИТАНЬ)
+                        </span>
+                        <h2 class="text-lg sm:text-xl font-black text-white mt-0.5">
+                            Діагностичний тест за програмою вашого класу
+                        </h2>
+                    </div>
+                    <span class="px-3 py-1 rounded-xl bg-sky-950 border border-sky-500/40 text-sky-300 font-mono text-xs font-bold">
+                        30 питань × 0.2 б. = +6 балів
+                    </span>
+                </div>
+
+                <!-- Навігаційна сітка 1..30 питань -->
+                <div id="quizGridNav" class="flex flex-wrap gap-1.5 p-3 rounded-xl bg-slate-950/80 border border-slate-800"></div>
+
+                <!-- Список усіх 30 питань -->
+                <div id="quizQuestionsList" class="space-y-4 max-h-[65vh] overflow-y-auto pr-1"></div>
+
+                <div class="pt-2">
+                    <button type="button" onclick="window.openSubmitConfirmModal()" class="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 hover:from-emerald-400 hover:to-sky-400 text-slate-950 font-black text-sm tracking-wide transition cursor-pointer shadow-xl shadow-emerald-500/25">
+                        🏆 Завершити контрольну роботу та відправити оцінку (1–12) в Журнал вчителя
+                    </button>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ПРАВА КОЛОНКА (4 КОЛОНКИ): МАПА ОЦІНКИ 1-12 БАЛІВ ТА КРИТЕРІЇ -->
+        <aside class="lg:col-span-4 space-y-5 sticky top-20">
+
+            <div class="panel-box rounded-2xl p-5 space-y-4 border border-emerald-500/30">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-[10px] font-mono uppercase text-emerald-400 font-bold">ПОТОЧНИЙ РЕЗУЛЬТАТ ЕКЗАМЕНУ</div>
+                        <h3 class="text-sm font-black text-white">Мапа оцінки за 12-б. шкалою</h3>
+                    </div>
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-500 text-slate-950 flex flex-col items-center justify-center font-black leading-none shadow-lg shadow-emerald-500/30">
+                        <span id="liveTotalGrade" class="text-xl font-mono">0</span>
+                        <span class="text-[8px] uppercase mt-0.5">із 12 б.</span>
+                    </div>
+                </div>
+
+                <!-- Деталізація балів -->
+                <div class="space-y-2.5 text-xs">
+                    <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                        <span class="text-slate-300">1. Практичний код (Задачі 1–6):</span>
+                        <span id="livePracticePoints" class="font-mono font-bold text-emerald-400">0 / 6 балів</span>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                        <span class="text-slate-300">2. Відповіді на 30 питань тесту:</span>
+                        <span id="liveAnsweredCount" class="font-mono font-bold text-sky-400">0 / 30 питань</span>
+                    </div>
+                </div>
+
+                <!-- Покрокова шкала 1..6 балів за практику -->
+                <div class="space-y-2">
+                    <div class="text-[10px] font-mono uppercase text-slate-400 font-bold">Сходинки практичних завдань (1–6 б.):</div>
+                    <div id="sidebarTasksStatusList" class="space-y-1.5 text-xs"></div>
+                </div>
+
+                <!-- Пояснення шкали 1-12 -->
+                <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] text-slate-400 space-y-1 leading-relaxed">
+                    <div class="font-bold text-slate-200">Як формується підсумкова оцінка (1–12):</div>
+                    <div>• <strong>1–6 балів:</strong> 6 практичних задач з написанням коду (по 1 балу за кожну робочу програму).</div>
+                    <div>• <strong>+6 балів (до 12):</strong> 30 теоретичних питань (по 0.2 бала за кожну правильну відповідь).</div>
+                </div>
+
+                <button type="button" id="mainFinishExamBtn" onclick="window.openSubmitConfirmModal()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider transition cursor-pointer shadow-lg shadow-emerald-500/20">
+                    Здати роботу та зберегти в Таблицю
+                </button>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- МОДАЛЬНЕ ВІКНО АВТОРИЗАЦІЇ ТА ВИБОРУ ПРОГРАМИ (7, 8, 9, 10-11 КЛАСИ) -->
+    <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md overflow-y-auto">
+        <div class="max-w-xl w-full panel-box p-6 sm:p-8 rounded-3xl space-y-5 border border-slate-700 shadow-2xl my-auto">
+            
+            <!-- Горизонтальна шапка вікна входу -->
+            <div class="flex items-start gap-4">
+                <div class="w-12 h-12 shrink-0 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-inner text-2xl">
+                    🐍
+                </div>
+                <div class="space-y-1">
+                    <h2 class="text-lg sm:text-xl font-black text-white tracking-tight">Підсумковий екзамен • Академія Python</h2>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Діагностична контрольна робота без підказок. Оберіть програму свого класу для завантаження відповідного пакета завдань.
+                    </p>
+                </div>
+            </div>
+
+            <form onsubmit="window.handleExamAuth(event)" class="space-y-4 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="space-y-1.5">
+                        <label class="block font-bold text-slate-300 uppercase tracking-wider text-[11px]">ВАША GOOGLE ПОШТА (GMAIL):</label>
+                        <input type="email" id="inpEmail" required placeholder="student@gmail.com" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-500 outline-none">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block font-bold text-slate-300 uppercase tracking-wider text-[11px]">ПАРОЛЬ УЧНЯ:</label>
+                        <input type="password" id="inpPassword" required placeholder="Ваш особистий пароль" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div class="sm:col-span-2 space-y-1.5">
+                        <label class="block font-bold text-slate-300 uppercase tracking-wider text-[11px]">ПРІЗВИЩЕ ТА ІМ'Я УЧНЯ:</label>
+                        <input type="text" id="inpName" required placeholder="Наприклад: Бондаренко Софія" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-medium focus:border-emerald-500 outline-none">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block font-bold text-slate-300 uppercase tracking-wider text-[11px]">КЛАС (ШИФР):</label>
+                        <input type="text" id="inpClass" required placeholder="Напр.: 8-А" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- ВИБІР ПРОГРАМИ КЛАСУ (7, 8, 9, 10-11) -->
+                <div class="space-y-2 pt-1">
+                    <label class="block font-bold text-emerald-400 uppercase tracking-wider text-[11px]">ОБЕРІТЬ ПРОГРАМУ КОНТРОЛЬНОЇ РОБОТИ (ВІДПОВІДНО ДО КЛАСУ):</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        
+                        <div id="gradeCard7" onclick="window.selectGradeLevel('7')" class="grade-card selected p-3 rounded-xl bg-slate-950 cursor-pointer space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-white text-xs">📗 Програма 7 класу</span>
+                                <span class="font-mono text-[10px] text-emerald-400">Базовий</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400 leading-snug">
+                                Тільки 7 клас: print(), input(), змінні, типи int/float/str, операції //, %, **, базовий if-else.
+                            </p>
+                        </div>
+
+                        <div id="gradeCard8" onclick="window.selectGradeLevel('8')" class="grade-card p-3 rounded-xl bg-slate-950 cursor-pointer space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-white text-xs">📘 Програма 8 класу</span>
+                                <span class="font-mono text-[10px] text-sky-400">7–8 класи</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400 leading-snug">
+                                До 8 класу включно: + каскад if-elif-else, and/or/not, цикли for та while, базові рядки.
+                            </p>
+                        </div>
+
+                        <div id="gradeCard9" onclick="window.selectGradeLevel('9')" class="grade-card p-3 rounded-xl bg-slate-950 cursor-pointer space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-white text-xs">📙 Програма 9 класу</span>
+                                <span class="font-mono text-[10px] text-amber-400">7–9 класи</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400 leading-snug">
+                                До 9 класу включно: + списки (list), зрізи, методи append/sort/sum/max, рядки split/join, базові def.
+                            </p>
+                        </div>
+
+                        <div id="gradeCard10" onclick="window.selectGradeLevel('10-11')" class="grade-card p-3 rounded-xl bg-slate-950 cursor-pointer space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-white text-xs">📕 10–11 класи (Профіль)</span>
+                                <span class="font-mono text-[10px] text-purple-400">Повний курс</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400 leading-snug">
+                                Уся Академія Python: + матриці, словники dict, множини set, функції з return, генератори списків.
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div id="authStatusMessage" class="text-center text-xs font-mono text-amber-300" style="display: none;"></div>
+
+                <button type="submit" id="authSubmitBtn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs sm:text-sm tracking-wide transition cursor-pointer shadow-lg shadow-emerald-500/25">
+                    Розпочати контрольну роботу (1 спроба • 45 хв) 🚀
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО ПІДТВЕРДЖЕННЯ ЗАВЕРШЕННЯ ТА ПРОТОКОЛУ РЕЗУЛЬТАТУ -->
+    <div id="finishModal" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+        <div class="max-w-lg w-full panel-box p-6 sm:p-8 rounded-3xl space-y-5 border border-slate-700 shadow-2xl">
+            <div id="confirmStepBox" class="space-y-4">
+                <h3 class="text-lg font-black text-white">Завершити контрольну роботу?</h3>
+                <p id="confirmSummaryText" class="text-xs text-slate-300 leading-relaxed"></p>
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="document.getElementById('finishModal').style.display='none'" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">
+                        Повернутися до завдань
+                    </button>
+                    <button type="button" onclick="window.finalizeExamAndSend()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black cursor-pointer">
+                        Підтвердити та відправити в Журнал
+                    </button>
+                </div>
+            </div>
+
+            <div id="finalReportBox" style="display: none;" class="space-y-5 text-center">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-3xl">
+                    🏆
+                </div>
+                <div class="space-y-1">
+                    <div class="text-[11px] font-mono uppercase text-emerald-400 font-bold">ОФІЦІЙНИЙ ПРОТОКОЛ КОНТРОЛЬНОЇ РОБОТИ</div>
+                    <h3 id="reportStudentTitle" class="text-lg font-black text-white"></h3>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2 text-xs text-left font-mono">
+                    <div class="flex justify-between"><span>Обрана програма:</span> <strong id="repGradeLevel" class="text-sky-400"></strong></div>
+                    <div class="flex justify-between"><span>Практичні задачі (Код):</span> <strong id="repPracticeScore" class="text-emerald-400"></strong></div>
+                    <div class="flex justify-between"><span>Теоретичний тест (30 питань):</span> <strong id="repQuizScore" class="text-sky-400"></strong></div>
+                    <div class="flex justify-between"><span>Перемикань вкладок (Фокус):</span> <strong id="repViolations" class="text-rose-400"></strong></div>
+                    <div class="border-t border-slate-800 pt-2 flex justify-between text-sm">
+                        <span class="font-bold text-white">ПІДСУМКОВА ОЦІНКА НУШ:</span>
+                        <strong id="repFinalGrade" class="text-emerald-400 text-base font-black"></strong>
+                    </div>
+                </div>
+
+                <div id="repSyncStatus" class="text-xs font-mono text-amber-300">Відправка даних у Google Таблицю вчителя...</div>
+
+                <button type="button" onclick="document.getElementById('finishModal').style.display='none'" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs cursor-pointer">
+                    Переглянути свої відповіді
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            var GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzSU0FGJKXejc4cX-39fIpqFC8GNdI-zLarpgkukEKQ_1s-9riAFZPyejYm-LYez_yR/exec";
+
+            // ============================================================================
+            // 1. БАЗА ПРАКТИЧНИХ ЗАВДАНЬ ПОБАЛОВО (6 ЗАДАЧ ДЛЯ КОЖНОГО РІВНЯ: 7, 8, 9, 10-11)
+            // ============================================================================
+            var PRACTICE_DB = {
+                "7": [
+                    {
+                        id: 1, points: 1,
+                        title: "Рівень на 1 бал. Перший вивід на екран",
+                        desc: "Напишіть програму мовою Python, яка за допомогою функції <code>print()</code> виводить на екран точний рядок: <strong>Слава Україні!</strong>",
+                        inputInfo: "Вхідні дані: відсутні",
+                        outputInfo: "Очікуваний вивід: Слава Україні!",
+                        validate: function(code) {
+                            var c = code.trim();
+                            if (!/print\s*\(/.test(c)) return { ok: false, msg: "Помилка: не знайдено виклику функції print()." };
+                            var m = c.match(/print\s*\(\s*(['"])(.*?)\1\s*\)/);
+                            if (m && m[2].trim() === "Слава Україні!") {
+                                return { ok: true, out: "Слава Україні!" };
+                            }
+                            return { ok: false, msg: "Програма повинна виводити точний текст: Слава Україні!" };
+                        }
+                    },
+                    {
+                        id: 2, points: 1,
+                        title: "Рівень на 2 бали. Змінні та арифметичні обчислення",
+                        desc: "Створіть дві змінні: <code>a = 15</code> та <code>b = 4</code>. Виведіть на екран суму цих змінних та їх добуток через пробіл в одному виклику <code>print(a + b, a * b)</code>.",
+                        inputInfo: "Змінні: a = 15, b = 4",
+                        outputInfo: "Очікуваний вивід: 19 60",
+                        validate: function(code) {
+                            var hasA = /a\s*=\s*15/.test(code);
+                            var hasB = /b\s*=\s*4/.test(code);
+                            var hasPrint = /print\s*\(/.test(code);
+                            var hasOps = (code.indexOf("a + b") !== -1 || code.indexOf("a+b") !== -1) && (code.indexOf("a * b") !== -1 || code.indexOf("a*b") !== -1);
+                            if (hasA && hasB && hasPrint && hasOps) {
+                                return { ok: true, out: "19 60" };
+                            }
+                            return { ok: false, msg: "Перевірте: мають бути оголошені змінні a = 15, b = 4 та виведені вирази a + b і a * b у функції print()." };
+                        }
+                    },
+                    {
+                        id: 3, points: 1,
+                        title: "Рівень на 3 бали. Цілочисельне ділення // та остача %",
+                        desc: "Дано <code>n = 47</code> яблук, які ділять порівну між <code>k = 5</code> кошиками. Напишіть код, який обчислює та виводить через кому в <code>print()</code> спочатку цілу кількість яблук у кожному кошику (<code>//</code>), а потім залишок (<code>%</code>).",
+                        inputInfo: "Змінні: n = 47, k = 5",
+                        outputInfo: "Очікуваний вивід: 9 2",
+                        validate: function(code) {
+                            var hasNK = /n\s*=\s*47/.test(code) && /k\s*=\s*5/.test(code);
+                            var hasDiv = code.indexOf("//") !== -1;
+                            var hasMod = code.indexOf("%") !== -1;
+                            var hasPrint = /print\s*\(/.test(code);
+                            if (hasNK && hasDiv && hasMod && hasPrint) {
+                                return { ok: true, out: "9 2" };
+                            }
+                            return { ok: false, msg: "Код має містити змінні n = 47, k = 5, оператор //, оператор % та вивід через print()." };
+                        }
+                    },
+                    {
+                        id: 4, points: 1,
+                        title: "Рівень на 4 бали. Зчитування числа через int(input()) та піднесення до степеня",
+                        desc: "Зчитайте ціле число <code>x</code> з клавіатури за допомогою <code>x = int(input())</code> та виведіть його куб (третій степінь за допомогою оператора <code>** 3</code>).",
+                        inputInfo: "Тестовий вхід: 4",
+                        outputInfo: "Очікуваний вивід: 64",
+                        validate: function(code) {
+                            var hasInput = /int\s*\(\s*input\s*\(\s*\)\s*\)/.test(code);
+                            var hasPow = /\*\*\s*3/.test(code) || /x\s*\*\s*x\s*\*\s*x/.test(code);
+                            var hasPrint = /print\s*\(/.test(code);
+                            if (hasInput && hasPow && hasPrint) {
+                                return { ok: true, out: "64 (для входу x = 4)" };
+                            }
+                            return { ok: false, msg: "Використайте конструкцію int(input()), піднесення до степеня ** 3 та функцію print()." };
+                        }
+                    },
+                    {
+                        id: 5, points: 1,
+                        title: "Рівень на 5 балів. Умовний оператор if-else (Перевірка парності)",
+                        desc: "Зчитайте ціле число <code>n = int(input())</code>. Якщо число парне (остача від ділення на 2 дорівнює 0: <code>n % 2 == 0</code>), виведіть <code>YES</code>, інакше (<code>else:</code>) виведіть <code>NO</code>.",
+                        inputInfo: "Тестовий вхід: 18",
+                        outputInfo: "Очікуваний вивід: YES",
+                        validate: function(code) {
+                            var hasIn = /int\s*\(\s*input\s*\(/.test(code);
+                            var hasIf = /if\s+.*%\s*2\s*==\s*0\s*:/.test(code);
+                            var hasElse = /else\s*:/.test(code);
+                            var hasYesNo = /YES/.test(code) && /NO/.test(code);
+                            if (hasIn && hasIf && hasElse && hasYesNo) {
+                                return { ok: true, out: "Тест 1 (18) -> YES | Тест 2 (7) -> NO" };
+                            }
+                            return { ok: false, msg: "Перевірте наявність int(input()), умови if n % 2 == 0:, гілки else: та виводу YES / NO." };
+                        }
+                    },
+                    {
+                        id: 6, points: 1,
+                        title: "Рівень на 6 балів. Комплексна задача 7 класу: Вартість покупки зі знижкою",
+                        desc: "Зчитайте вартість покупки <code>price = int(input())</code>. Якщо <code>price >= 1000</code>, виведіть суму зі знижкою 10% (<code>price * 0.9</code>), інакше виведіть початкову ціну <code>price</code> без змін.",
+                        inputInfo: "Тестовий вхід: 1200",
+                        outputInfo: "Очікуваний вивід: 1080.0",
+                        validate: function(code) {
+                            var hasIn = /input\s*\(/.test(code);
+                            var hasCond = /if\s+.*(>=|>)\s*(1000|999)/.test(code);
+                            var hasDiscount = /(\*\s*0\.9|\*\s*90\s*\/\s*100|-\s*price\s*\*\s*0\.1)/.test(code);
+                            var hasElse = /else\s*:/.test(code);
+                            if (hasIn && hasCond && hasDiscount && hasElse) {
+                                return { ok: true, out: "Тест (1200) -> 1080.0 | Тест (500) -> 500" };
+                            }
+                            return { ok: false, msg: "Перевірте зчитування ціни, умову >= 1000, обчислення знижки (* 0.9) та гілку else:." };
+                        }
+                    }
+                ],
+
+                "8": [
+                    {
+                        id: 1, points: 1,
+                        title: "Рівень на 1 бал. Базовий вивід Python",
+                        desc: "Напишіть програму мовою Python, яка за допомогою функції <code>print()</code> виводить на екран точний рядок: <strong>Слава Україні!</strong>",
+                        inputInfo: "Вхідні дані: відсутні",
+                        outputInfo: "Очікуваний вивід: Слава Україні!",
+                        validate: function(code) {
+                            var m = code.trim().match(/print\s*\(\s*(['"])(.*?)\1\s*\)/);
+                            if (m && m[2].trim() === "Слава Україні!") return { ok: true, out: "Слава Україні!" };
+                            return { ok: false, msg: "Виведіть точний рядок: Слава Україні! через print()." };
+                        }
+                    },
+                    {
+                        id: 2, points: 1,
+                        title: "Рівень на 2 бали. Цілочисельна арифметика та ввід даних",
+                        desc: "Зчитайте кількість хвилин <code>m = int(input())</code>. Виведіть через пробіл кількість повних годин (<code>m // 60</code>) та залишок хвилин (<code>m % 60</code>).",
+                        inputInfo: "Тестовий вхід: 135",
+                        outputInfo: "Очікуваний вивід: 2 15",
+                        validate: function(code) {
+                            if (/int\s*\(\s*input/.test(code) && /\/\/\s*60/.test(code) && /%\s*60/.test(code) && /print/.test(code)) {
+                                return { ok: true, out: "2 15" };
+                            }
+                            return { ok: false, msg: "Використайте int(input()), операції // 60 та % 60 і функцію print()." };
+                        }
+                    },
+                    {
+                        id: 3, points: 1,
+                        title: "Рівень на 3 бали. Каскадне розгалуження if-elif-else",
+                        desc: "Зчитайте температуру води <code>t = int(input())</code>. Якщо <code>t <= 0</code>, виведіть <code>Ice</code>; інакше якщо <code>t >= 100</code> (через <code>elif</code>), виведіть <code>Steam</code>; інакше (<code>else</code>) виведіть <code>Water</code>.",
+                        inputInfo: "Тестовий вхід: 25",
+                        outputInfo: "Очікуваний вивід: Water",
+                        validate: function(code) {
+                            if (/if\s+/.test(code) && /elif\s+/.test(code) && /else\s*:/.test(code) && /Ice/.test(code) && /Steam/.test(code) && /Water/.test(code)) {
+                                return { ok: true, out: "Тест (-5)->Ice | Тест (25)->Water | Тест (105)->Steam" };
+                            }
+                            return { ok: false, msg: "Код повинен містити повну конструкцію if ... elif ... else: та виводити Ice, Steam або Water." };
+                        }
+                    },
+                    {
+                        id: 4, points: 1,
+                        title: "Рівень на 4 бали. Цикл for та сума чисел діапазону",
+                        desc: "Зчитайте ціле число <code>n = int(input())</code>. За допомогою циклу <code>for i in range(1, n + 1):</code> обчисліть та виведіть суму всіх цілих чисел від 1 до <code>n</code> включно.",
+                        inputInfo: "Тестовий вхід: 10",
+                        outputInfo: "Очікуваний вивід: 55",
+                        validate: function(code) {
+                            if (/for\s+\w+\s+in\s+range\s*\(/.test(code) && /(\+=|=\s*\w+\s*\+)/.test(code) && /print/.test(code)) {
+                                return { ok: true, out: "55 (для n = 10)" };
+                            }
+                            return { ok: false, msg: "Використайте цикл for ... in range(...), змінну-накопичувач суми (+=) та print()." };
+                        }
+                    },
+                    {
+                        id: 5, points: 1,
+                        title: "Рівень на 5 балів. Цикл while (Підрахунок цифр або степенів)",
+                        desc: "Зчитайте додатне число <code>n = int(input())</code>. За допомогою циклу <code>while n > 0:</code> порахуйте кількість цифр у цьому числі (на кожному кроці відкидаючи останню цифру через <code>n = n // 10</code> та збільшуючи лічильник <code>count += 1</code>) і виведіть результат.",
+                        inputInfo: "Тестовий вхід: 4589",
+                        outputInfo: "Очікуваний вивід: 4",
+                        validate: function(code) {
+                            if (/while\s+/.test(code) && /\/\/\s*10|\/\/=\s*10/.test(code) && /\+=\s*1|\+\s*1/.test(code) && /print/.test(code)) {
+                                return { ok: true, out: "4 (для числа 4589)" };
+                            }
+                            return { ok: false, msg: "Обов'язково використайте цикл while, ділення націло на 10 (// 10) та лічильник цифр." };
+                        }
+                    },
+                    {
+                        id: 6, points: 1,
+                        title: "Рівень на 6 балів. Опрацювання рядка в циклі з умовою",
+                        desc: "Зчитайте рядок <code>s = input()</code>. За допомогою циклу <code>for</code> переберіть символи рядка і порахуйте, скільки разів у ньому зустрічається літера <code>'a'</code> (англійська мала). Виведіть знайдену кількість або використайте метод рядка.",
+                        inputInfo: "Тестовий вхід: abracadabra",
+                        outputInfo: "Очікуваний вивід: 5",
+                        validate: function(code) {
+                            var okLoop = /for\s+/.test(code) && /==\s*['"]a['"]/.test(code);
+                            var okCount = /\.count\s*\(\s*['"]a['"]\s*\)/.test(code);
+                            if (/input\s*\(/.test(code) && (okLoop || okCount) && /print/.test(code)) {
+                                return { ok: true, out: "5" };
+                            }
+                            return { ok: false, msg: "Зчитайте рядок через input() та підрахуйте кількість символів 'a' циклом for з if або методом .count('a')." };
+                        }
+                    }
+                ],
+
+                "9": [
+                    {
+                        id: 1, points: 1,
+                        title: "Рівень на 1 бал. Базовий вивід Python",
+                        desc: "Напишіть програму мовою Python, яка за допомогою функції <code>print()</code> виводить на екран точний рядок: <strong>Слава Україні!</strong>",
+                        inputInfo: "Вхідні дані: відсутні",
+                        outputInfo: "Очікуваний вивід: Слава Україні!",
+                        validate: function(code) {
+                            var m = code.trim().match(/print\s*\(\s*(['"])(.*?)\1\s*\)/);
+                            if (m && m[2].trim() === "Слава Україні!") return { ok: true, out: "Слава Україні!" };
+                            return { ok: false, msg: "Виведіть точний рядок: Слава Україні! через print()." };
+                        }
+                    },
+                    {
+                        id: 2, points: 1,
+                        title: "Рівень на 2 бали. Створення списку та базові функції sum() і max()",
+                        desc: "Створіть список чисел <code>nums = [12, 5, 28, 9, 16]</code>. Виведіть через пробіл суму всіх елементів списку (<code>sum(nums)</code>) та найбільший елемент (<code>max(nums)</code>).",
+                        inputInfo: "Список: [12, 5, 28, 9, 16]",
+                        outputInfo: "Очікуваний вивід: 70 28",
+                        validate: function(code) {
+                            if (/\[.*12.*5.*28.*9.*16.*\]/.test(code) && /sum\s*\(/.test(code) && /max\s*\(/.test(code) && /print/.test(code)) {
+                                return { ok: true, out: "70 28" };
+                            }
+                            return { ok: false, msg: "Оголосіть список [12, 5, 28, 9, 16] та виведіть sum() і max() через print()." };
+                        }
+                    },
+                    {
+                        id: 3, points: 1,
+                        title: "Рівень на 3 бали. Зрізи списків та рядків (Slicing)",
+                        desc: "Зчитайте рядок <code>s = input()</code>. Виведіть цей рядок у зворотному порядку за допомогою зрізу з кроком -1 (<code>s[::-1]</code>).",
+                        inputInfo: "Тестовий вхід: Python",
+                        outputInfo: "Очікуваний вивід: nohtyP",
+                        validate: function(code) {
+                            if (/input\s*\(/.test(code) && /\[\s*:\s*:\s*-1\s*\]/.test(code) && /print/.test(code)) {
+                                return { ok: true, out: "nohtyP" };
+                            }
+                            return { ok: false, msg: "Зчитайте рядок через input() та виведіть реверс за допомогою зрізу [::-1]." };
+                        }
+                    },
+                    {
+                        id: 4, points: 1,
+                        title: "Рівень на 4 бали. Перебір списку та фільтрація парних елементів",
+                        desc: "Дано список <code>arr = [14, 7, 22, 9, 30, 11, 8]</code>. За допомогою циклу <code>for x in arr:</code> та умови <code>if</code> знайдіть і виведіть суму тільки парних чисел цього списку.",
+                        inputInfo: "Список: [14, 7, 22, 9, 30, 11, 8]",
+                        outputInfo: "Очікуваний вивід: 74",
+                        validate: function(code) {
+                            if (/for\s+\w+\s+in\s+/.test(code) && /%\s*2\s*==\s*0/.test(code) && /print/.test(code)) {
+                                return { ok: true, out: "74" };
+                            }
+                            return { ok: false, msg: "Використайте цикл for по списку, перевірку парності % 2 == 0 та вивід суми." };
+                        }
+                    },
+                    {
+                        id: 5, points: 1,
+                        title: "Рівень на 5 балів. Розбиття рядка на список слів методом .split()",
+                        desc: "Зчитайте речення <code>text = input()</code>. Розбийте його на список слів за допомогою методу <code>words = text.split()</code> та виведіть кількість слів у реченні за допомогою функції <code>len(words)</code>.",
+                        inputInfo: "Тестовий вхід: Я вивчаю програмування мовою Python",
+                        outputInfo: "Очікуваний вивід: 5",
+                        validate: function(code) {
+                            if (/input\s*\(/.test(code) && /\.split\s*\(/.test(code) && /len\s*\(/.test(code) && /print/.test(code)) {
+                                return { ok: true, out: "5" };
+                            }
+                            return { ok: false, msg: "Використайте input(), метод .split() та функцію len() для підрахунку кількості слів." };
+                        }
+                    },
+                    {
+                        id: 6, points: 1,
+                        title: "Рівень на 6 балів. Власна функція def для обробки списку",
+                        desc: "Оголосіть функцію <code>def count_positive(items):</code>, яка приймає список чисел і повертає (або виводить) кількість додатних елементів (<code>> 0</code>). Викличте її для списку <code>[-4, 10, 0, 7, -2, 15]</code>.",
+                        inputInfo: "Список: [-4, 10, 0, 7, -2, 15]",
+                        outputInfo: "Очікуваний вивід: 3",
+                        validate: function(code) {
+                            if (/def\s+count_positive\s*\(/.test(code) && /for\s+/.test(code) && />\s*0/.test(code) && /count_positive\s*\(/.test(code)) {
+                                return { ok: true, out: "3" };
+                            }
+                            return { ok: false, msg: "Оголосіть функцію def count_positive(items): з циклом та умовою > 0 і викличте її." };
+                        }
+                    }
+                ],
+
+                "10-11": [
+                    {
+                        id: 1, points: 1,
+                        title: "Рівень на 1 бал. Базовий синтаксис виводу",
+                        desc: "Напишіть програму мовою Python, яка за допомогою функції <code>print()</code> виводить на екран точний рядок: <strong>Слава Україні!</strong>",
+                        inputInfo: "Вхідні дані: відсутні",
+                        outputInfo: "Очікуваний вивід: Слава Україні!",
+                        validate: function(code) {
+                            var m = code.trim().match(/print\s*\(\s*(['"])(.*?)\1\s*\)/);
+                            if (m && m[2].trim() === "Слава Україні!") return { ok: true, out: "Слава Україні!" };
+                            return { ok: false, msg: "Виведіть точний рядок: Слава Україні! через print()." };
+                        }
+                    },
+                    {
+                        id: 2, points: 1,
+                        title: "Рівень на 2 бали. Генератор списків (List Comprehension)",
+                        desc: "За допомогою спискового виразу (List Comprehension) створіть список квадратів усіх парних чисел від 2 до 10 включно: <code>squares = [x**2 for x in range(2, 11) if x % 2 == 0]</code> та виведіть його.",
+                        inputInfo: "Діапазон: від 2 до 10",
+                        outputInfo: "Очікуваний вивід: [4, 16, 36, 64, 100]",
+                        validate: function(code) {
+                            if (/\[.*for\s+\w+\s+in\s+range.*\]/.test(code) && /\*\*\s*2/.test(code) && /print/.test(code)) {
+                                return { ok: true, out: "[4, 16, 36, 64, 100]" };
+                            }
+                            return { ok: false, msg: "Використайте синтаксис спискового включення [x**2 for x in range(...) ...] та print()." };
+                        }
+                    },
+                    {
+                        id: 3, points: 1,
+                        title: "Рівень на 3 бали. Множини (set) та унікальні елементи",
+                        desc: "Дано список із повторами <code>data = [4, 7, 4, 9, 2, 7, 10, 2]</code>. Перетворіть його на множину за допомогою <code>set(data)</code> та виведіть кількість унікальних елементів через <code>len()</code>.",
+                        inputInfo: "Список: [4, 7, 4, 9, 2, 7, 10, 2]",
+                        outputInfo: "Очікуваний вивід: 5",
+                        validate: function(code) {
+                            if (/set\s*\(/.test(code) && /len\s*\(/.test(code) && /print/.test(code)) {
+                                return { ok: true, out: "5" };
+                            }
+                            return { ok: false, msg: "Використайте перетворення set() та функцію len() для підрахунку унікальних значень." };
+                        }
+                    },
+                    {
+                        id: 4, points: 1,
+                        title: "Рівень на 4 бали. Функція з параметрами та return",
+                        desc: "Напишіть чисту функцію <code>def calc_area(w, h=10):</code>, яка повертає (<code>return w * h</code>) площу прямокутника. Виведіть результат виклику <code>print(calc_area(5, 8))</code>.",
+                        inputInfo: "Аргументи: w = 5, h = 8",
+                        outputInfo: "Очікуваний вивід: 40",
+                        validate: function(code) {
+                            if (/def\s+calc_area\s*\(/.test(code) && /return\s+/.test(code) && /calc_area\s*\(\s*5\s*,\s*8\s*\)/.test(code) && /print/.test(code)) {
+                                return { ok: true, out: "40" };
+                            }
+                            return { ok: false, msg: "Оголосіть функцію def calc_area(...) з оператором return та виведіть результат calc_area(5, 8)." };
+                        }
+                    },
+                    {
+                        id: 5, points: 1,
+                        title: "Рівень на 5 балів. Словники (dict) та підрахунок частоти або суми значень",
+                        desc: "Створіть словник балів <code>scores = {'Math': 11, 'IT': 12, 'Physics': 10}</code>. За допомогою циклу або <code>sum(scores.values())</code> обчисліть та виведіть суму всіх балів словника.",
+                        inputInfo: "Словник: {'Math': 11, 'IT': 12, 'Physics': 10}",
+                        outputInfo: "Очікуваний вивід: 33",
+                        validate: function(code) {
+                            var hasDict = /\{.*['"]Math['"]\s*:\s*11/.test(code);
+                            var hasVal = /\.values\s*\(\s*\)/.test(code) || /for\s+/.test(code);
+                            if (hasDict && hasVal && /print/.test(code)) {
+                                return { ok: true, out: "33" };
+                            }
+                            return { ok: false, msg: "Створіть словник scores та обчисліть суму значень через .values() або цикл." };
+                        }
+                    },
+                    {
+                        id: 6, points: 1,
+                        title: "Рівень на 6 балів. Двовимірні списки (Матриці): головна діагональ",
+                        desc: "Дано квадратну матрицю 3×3: <code>matrix = [[2, 1, 0], [3, 5, 4], [1, 0, 8]]</code>. Напишіть цикл <code>for i in range(len(matrix)):</code>, який обчислює суму елементів головної діагоналі (<code>matrix[i][i]</code>) та виводить її.",
+                        inputInfo: "Матриця 3x3: діагональ 2, 5, 8",
+                        outputInfo: "Очікуваний вивід: 15",
+                        validate: function(code) {
+                            if (/\[\s*\[.*\]\s*\]/.test(code) && /\[\s*i\s*\]\s*\[\s*i\s*\]/.test(code) && /for\s+/.test(code) && /print/.test(code)) {
+                                return { ok: true, out: "15" };
+                            }
+                            return { ok: false, msg: "Оголосіть двовимірний список matrix та просумуйте елементи головної діагоналі matrix[i][i] у циклі." };
+                        }
+                    }
+                ]
+            };
+
+            // ============================================================================
+            // 2. БАЗА НА 120 ТЕОРЕТИЧНИХ ПИТАНЬ (ПО 30 ПИТАНЬ ДЛЯ 7, 8, 9 ТА 10-11 КЛАСІВ)
+            // ============================================================================
+            var QUIZ_DB = {
+                // ---------------- 7 КЛАС (30 ПИТАНЬ СУВОРО ЗА ПРОГРАМОЮ 7 КЛАСУ) ----------------
+                "7": [
+                    { q: "1. Яка функція в мові Python використовується для виведення даних на екран?", opts: ["input()", "print()", "write()", "show()"], c: 1 },
+                    { q: "2. Яка функція використовується для зчитування рядка даних, введеного користувачем з клавіатури?", opts: ["read()", "get()", "input()", "scan()"], c: 2 },
+                    { q: "3. Який тип даних завжди повертає функція input() за замовчуванням?", opts: ["int (ціле число)", "str (текстовий рядок)", "float (дробове число)", "bool (логічний тип)"], c: 1 },
+                    { q: "4. Що виведе на екран команда: print(17 // 5)?", opts: ["3.4", "3", "2", "4"], c: 1 },
+                    { q: "5. Що обчислює оператор % у виразі 17 % 5?", opts: ["Відсоток від числа", "Цілу частину від ділення", "Остачу від ділення (результат: 2)", "Піднесення до степеня"], c: 2 },
+                    { q: "6. Чому дорівнює результат виконання виразу 2 ** 4 у Python?", opts: ["8", "16", "6", "24"], c: 1 },
+                    { q: "7. Яка з наведених назв змінних є ПРАВИЛЬНОЮ за правилами синтаксису Python?", opts: ["1student", "user_score", "my-name", "class"], c: 1 },
+                    { q: "8. Яка функція перетворює рядок '45' на ціле число 45?", opts: ["str('45')", "float('45')", "int('45')", "num('45')"], c: 2 },
+                    { q: "9. Який тип даних має значення 3.14 у Python?", opts: ["int", "float", "str", "bool"], c: 1 },
+                    { q: "10. Що виведе команда print('5' + '7')?", opts: ["12", "57", "Помилку TypeError", "5 7"], c: 1 },
+                    { q: "11. Що виведе команда print(5 + 7)?", opts: ["57", "12", "'12'", "5+7"], c: 1 },
+                    { q: "12. Який параметр функції print() відповідає за роздільник між кількома виведеними значеннями?", opts: ["end", "sep", "split", "tab"], c: 1 },
+                    { q: "13. Що виведе код: print('A', 'B', 'C', sep='-')?", opts: ["A B C-", "A-B-C", "A-B-C-", "ABC"], c: 1 },
+                    { q: "14. Який оператор використовується для перевірки РІВНОСТІ двох значень в умові if?", opts: ["=", "==", ":=", "==="], c: 1 },
+                    { q: "15. Який оператор означає «НЕ дорівнює» у мові Python?", opts: ["<>", "!=", "not=", "=="], c: 1 },
+                    { q: "16. Який символ ОБОВ'ЯЗКОВО ставиться в кінці рядка з умовою if x > 0?", opts: ["Крапка з комою (;)", "Двокрапка (:)", "Фігурна дужка ({)", "Точка (.)"], c: 1 },
+                    { q: "17. Як у Python виділяється блок команд, що належить до умови if або гілки else?", opts: ["Фігурними дужками {}", "Ключовими словами begin...end", "Однаковим відступом зліва (зазвичай 4 пробіли)", "Круглими дужками ()"], c: 2 },
+                    { q: "18. З якого символу починається однорядковий коментар у Python?", opts: ["//", "#", "--", "/*"], c: 1 },
+                    { q: "19. Яке значення матиме змінна x після виконання: x = 10; x = x + 5?", opts: ["10", "5", "15", "50"], c: 2 },
+                    { q: "20. Який результат завжди повертає звичайне ділення 8 / 2 у Python 3?", opts: ["4 (int)", "4.0 (float)", "0 (int)", "2.0 (float)"], c: 1 },
+                    { q: "21. Яка операція має найвищий пріоритет у виразі: 10 + 2 * 3 ** 2?", opts: ["Додавання (+)", "Множення (*)", "Піднесення до степеня (**)", "Усі виконуються зліва направо"], c: 2 },
+                    { q: "22. Чому дорівнює значення виразу: 10 + 2 * 3 ** 2?", opts: ["108", "28", "46", "22"], c: 1 },
+                    { q: "23. Які два значення може приймати логічний тип даних bool?", opts: ["Yes та No", "True та False", "1 та 0", "On та Off"], c: 1 },
+                    { q: "24. Що виведе код: x = 7; if x > 10: print('A') else: print('B')?", opts: ["A", "B", "AB", "Нічого"], c: 1 },
+                    { q: "25. Як правильно перевірити, що число x ділиться на 3 без остачі?", opts: ["x // 3 == 0", "x % 3 == 0", "x / 3 == 0", "x ** 3 == 0"], c: 1 },
+                    { q: "26. Як отримати останню цифру додатного десяткового числа n?", opts: ["n // 10", "n % 10", "n / 10", "n % 100"], c: 1 },
+                    { q: "27. Як відкинути останню цифру цілого додатного числа n (наприклад, із 145 отримати 14)?", opts: ["n % 10", "n // 10", "n - 10", "n / 10"], c: 1 },
+                    { q: "28. Яка функція дозволяє дізнатися тип даних змінної x?", opts: ["kind(x)", "type(x)", "typeof(x)", "info(x)"], c: 1 },
+                    { q: "29. Що станеться при виконанні коду: print('Age: ' + 13)?", opts: ["Виведе Age: 13", "Виникне помилка TypeError (не можна додавати рядок і число без str())", "Виведе 13", "Виведе Age:13"], c: 1 },
+                    { q: "30. Який запис скорочено відповідає виразу x = x + 3?", opts: ["x =+ 3", "x += 3", "x ++ 3", "x + 3"], c: 1 }
+                ],
+
+                // ---------------- 8 КЛАС (30 ПИТАНЬ ЗА ПРОГРАМОЮ 7–8 КЛАСІВ) ----------------
+                "8": [
+                    { q: "1. Яке ключове слово використовується в Python для перевірки додаткової умови («інакше якщо») між if та else?", opts: ["elseif", "elif", "else if", "when"], c: 1 },
+                    { q: "2. Коли складена умова (A and B) є істинною (True)?", opts: ["Коли хоча б одна з умов істинна", "Тільки коли ОБИДВІ умови A і B одночасно істинні", "Коли обидві умови хибні", "Коли A істинна, а B хибна"], c: 1 },
+                    { q: "3. Коли складена умова (A or B) є істинною (True)?", opts: ["Тільки коли обидві істинні", "Коли ХОЧА Б ОДНА з умов A або B є істинною", "Тільки коли обидві хибні", "Ніколи"], c: 1 },
+                    { q: "4. Що робить логічний оператор not?", opts: ["Додає числа", "Інвертує логічне значення (True змінює на False і навпаки)", "Зупиняє програму", "Перевіряє остачу"], c: 1 },
+                    { q: "5. Яку послідовність чисел генерує функція range(5)?", opts: ["1, 2, 3, 4, 5", "0, 1, 2, 3, 4", "0, 1, 2, 3, 4, 5", "5"], c: 1 },
+                    { q: "6. Які числа згенерує виклик range(2, 8, 2)?", opts: ["2, 4, 6, 8", "2, 4, 6", "2, 3, 4, 5, 6, 7, 8", "4, 6, 8"], c: 1 },
+                    { q: "7. Скільки разів виконається тіло циклу: for i in range(3, 7):?", opts: ["3 рази", "4 рази (для i = 3, 4, 5, 6)", "5 разів", "7 разів"], c: 1 },
+                    { q: "8. Як працює цикл while у мові Python?", opts: ["Виконується рівно 10 разів", "Виконує тіло циклу, ДОКИ логічна умова залишається істинною (True)", "Виконується лише тоді, коли умова хибна", "Виконується тільки один раз"], c: 1 },
+                    { q: "9. Що станеться, якщо умова циклу while ніколи не стане False (і немає break)?", opts: ["Цикл завершиться через 100 кроків", "Виникне нескінченний цикл (зависання програми)", "Програма видасть синтаксичну помилку", "Цикл не запуститься"], c: 1 },
+                    { q: "10. Який оператор використовується для негайного дострокового виходу з циклу for або while?", opts: ["stop", "exit", "break", "continue"], c: 2 },
+                    { q: "11. Що робить оператор continue всередині циклу?", opts: ["Повністю завершує цикл", "Пропускає решту команд поточної ітерації та переходить до наступного кроку циклу", "Перезапускає програму з початку", "Повторює той самий крок без змін"], c: 1 },
+                    { q: "12. Що виведе код: print('Py' * 3)?", opts: ["Py3", "PyPyPy", "Py Py Py", "Помилку"], c: 1 },
+                    { q: "13. Яка функція повертає кількість символів (довжину) рядка s?", opts: ["size(s)", "count(s)", "len(s)", "length(s)"], c: 2 },
+                    { q: "14. Чому дорівнює len('Україна')?", opts: ["6", "7", "8", "0"], c: 1 },
+                    { q: "15. З якого індексу починається нумерація символів рядка у Python?", opts: ["З 1", "З 0", "З -1", "З 2"], c: 1 },
+                    { q: "16. Що виведе код: s = 'Інформатика'; print(s[0])?", opts: ["І", "н", "а", "Інф"], c: 0 },
+                    { q: "17. Що означає індекс s[-1] при зверненні до рядка s?", opts: ["Помилку індексу", "Останній символ рядка", "Перший символ рядка", "Передостанній символ"], c: 1 },
+                    { q: "18. Як за допомогою оператора in перевірити, чи є підрядок 'код' у рядку text?", opts: ["'код' in text", "text.has('код')", "'код' == text", "in('код', text)"], c: 0 },
+                    { q: "19. Чому дорівнює змінна s після виконання: s = 0; for i in range(1, 4): s += i?", opts: ["10", "6", "4", "3"], c: 1 },
+                    { q: "20. Які числа виведе цикл: for k in range(5, 1, -2): print(k)?", opts: ["5 та 3", "5, 3, 1", "5, 4, 3, 2", "1, 3, 5"], c: 0 },
+                    { q: "21. Яке початкове значення слід задати змінній-накопичувачу ДОБУТКУ чисел перед циклом?", opts: ["0", "1", "-1", "10"], c: 1 },
+                    { q: "22. Яке початкове значення задають змінній-накопичувачу СУМИ перед циклом?", opts: ["1", "0", "100", "-1"], c: 1 },
+                    { q: "23. Як правильно записати умову «число x належить проміжку від 10 до 20 включно»?", opts: ["10 <= x <= 20 (або x >= 10 and x <= 20)", "x >= 10 or x <= 20", "10 < x < 20", "x == 10..20"], c: 0 },
+                    { q: "24. Що виведе код: x = 12; if x > 5 and x < 10: print('Yes') else: print('No')?", opts: ["Yes", "No", "12", "Помилку"], c: 1 },
+                    { q: "25. Що виведе цикл: for ch in 'КІТ': print(ch, end='*')?", opts: ["КІТ*", "К*І*Т*", "*К*І*Т", "К І Т"], c: 1 },
+                    { q: "26. Скільки разів виконається цикл: i = 1; while i < 5: i += 2?", opts: ["2 рази (для i=1 та i=3)", "4 рази", "5 разів", "Нескінченно"], c: 0 },
+                    { q: "27. Що повертає вираз: not (5 > 3)?", opts: ["True", "False", "5", "3"], c: 1 },
+                    { q: "28. Яка операція з рядками називається конкатенацією?", opts: ["Видалення пробілів", "Склеювання (об'єднання) рядків за допомогою оператора +", "Підрахунок довжини", "Порівняння рядків"], c: 1 },
+                    { q: "29. Що виведе код: a = 17; b = 5; print(a // b + a % b)?", opts: ["3", "2", "5 (оскільки 17//5 = 3, а 17%5 = 2)", "17"], c: 2 },
+                    { q: "30. Якщо в каскаді if - elif - elif - else перша ж умова if виявилася істинною, чи перевірятимуться наступні гілки elif?", opts: ["Так, перевіряються всі гілки", "Ні, виконується тільки перша істинна гілка, а решта пропускаються", "Виконається ще й else", "Залежить від довжини коду"], c: 1 }
+                ],
+
+                // ---------------- 9 КЛАС (30 ПИТАНЬ ЗА ПРОГРАМОЮ 7–9 КЛАСІВ) ----------------
+                "9": [
+                    { q: "1. Якими дужками в Python позначається список (list)?", opts: ["Круглими ()", "Квадратними []", "Фігурними {}", "Кутовими <>"], c: 1 },
+                    { q: "2. Що виведе код: a = [10, 20, 30, 40]; print(a[2])?", opts: ["20", "30", "10", "40"], c: 1 },
+                    { q: "3. Що поверне звернення a[-1] для непорожнього списку a?", opts: ["Перший елемент", "Останній елемент списку", "Помилку IndexError", "Довжину списку"], c: 1 },
+                    { q: "4. Який метод додає новий елемент у КІНЕЦЬ списку?", opts: ["add()", "append()", "push()", "insert_end()"], c: 1 },
+                    { q: "5. Що робить метод списку a.pop() без аргументів?", opts: ["Видаляє і повертає останній елемент списку", "Видаляє перший елемент", "Сортує список", "Очищує весь список"], c: 0 },
+                    { q: "6. Як відсортувати список чисел nums за зростанням на місці?", opts: ["nums.order()", "nums.sort()", "sort(nums)", "nums.up()"], c: 1 },
+                    { q: "7. Що поверне зріз списку: a = [0, 1, 2, 3, 4, 5]; print(a[1:4])?", opts: ["[1, 2, 3, 4]", "[1, 2, 3]", "[0, 1, 2, 3]", "[2, 3, 4]"], c: 1 },
+                    { q: "8. Як за допомогою зрізу розвернути список або рядок s у зворотному порядку?", opts: ["s[-1:0]", "s[::-1]", "s[0:-1]", "s.back()"], c: 1 },
+                    { q: "9. Яка функція повертає суму всіх числових елементів списку arr?", opts: ["total(arr)", "sum(arr)", "add(arr)", "count(arr)"], c: 1 },
+                    { q: "10. Яка пара функцій знаходить найбільший та найменший елементи списку?", opts: ["big() та small()", "max() та min()", "top() та low()", "high() та min()"], c: 1 },
+                    { q: "11. Що робить метод рядка s.split()?", opts: ["З'єднує список у рядок", "Розбиває рядок за пробілами (або роздільником) і повертає список підрядків", "Видаляє всі голосні літери", "Переводить рядок у верхній регістр"], c: 1 },
+                    { q: "12. Що виведе код: words = ['Слава', 'Україні']; print(' '.join(words))?", opts: ["['Слава', 'Україні']", "Слава Україні", "СлаваУкраїні", "Помилку"], c: 1 },
+                    { q: "13. Що робить метод a.count(x) для списку або рядка?", opts: ["Повертає загальну довжину списку", "Підраховує, скільки разів значення x зустрічається в списку або рядку", "Видаляє елемент x", "Знаходить індекс першого елемента"], c: 1 },
+                    { q: "14. Яким ключовим словом у Python оголошується власна функція?", opts: ["function", "def", "func", "proc"], c: 1 },
+                    { q: "15. Що робить метод рядка s.replace('а', 'о')?", opts: ["Видаляє літеру 'а'", "Повертає новий рядок, де всі входження 'а' замінені на 'о'", "Міняє місцями першу і останню літери", "Шукає індекс літери"], c: 1 },
+                    { q: "16. Чи можна змінити окремий символ рядка за індексом, наприклад s[0] = 'А'?", opts: ["Так, рядки змінні", "Ні, рядки в Python є незмінними (immutable), виникне TypeError", "Тільки для цифр", "Тільки для останнього символу"], c: 1 },
+                    { q: "17. Чи можна змінити елемент списку за індексом, наприклад arr[0] = 99?", opts: ["Ні, списки незмінні", "Так, списки (list) є змінними (mutable) структурами даних", "Тільки якщо список порожній", "Тільки через append"], c: 1 },
+                    { q: "18. Що робить метод a.insert(0, 50)?", opts: ["Замінює нульовий елемент на 50", "Вставляє число 50 на початок списку (на позицію з індексом 0), зсуваючи решту елементів", "Додає 50 у кінець", "Видаляє елемент 50"], c: 1 },
+                    { q: "19. Що робить метод a.remove(val)?", opts: ["Видаляє елемент за його індексом", "Видаляє ПЕРШЕ входження елемента зі значенням val зі списку", "Очищує весь список", "Видаляє останній елемент"], c: 1 },
+                    { q: "20. Як зчитати список цілих чисел, введених в один рядок через пробіл?", opts: ["int(input().split())", "list(map(int, input().split()))", "input().to_int()", "array(input())"], c: 1 },
+                    { q: "21. Що виведе код: a = [1, 2]; b = [3, 4]; print(a + b)?", opts: ["[4, 6]", "[1, 2, 3, 4]", "10", "Помилку"], c: 1 },
+                    { q: "22. Що виведе код: print([0] * 4)?", opts: ["[0]", "[0, 0, 0, 0]", "[4]", "0"], c: 1 },
+                    { q: "23. Який метод переводить усі літери рядка у ВЕРХНІЙ регістр?", opts: ["s.big()", "s.upper()", "s.caps()", "s.top()"], c: 1 },
+                    { q: "24. Що повертає метод рядка s.find('к'), якщо підрядок НЕ знайдено?", opts: ["0", "-1", "False", "Викликає помилку"], c: 1 },
+                    { q: "25. Що таке локальна змінна всередині функції def?", opts: ["Змінна, доступна в усій програмі", "Змінна, створена всередині функції, яка існує тільки під час виконання цієї функції", "Константа", "Назва самої функції"], c: 1 },
+                    { q: "26. Який оператор повертає результат роботи функції у точку її виклику?", opts: ["send", "return", "give", "back"], c: 1 },
+                    { q: "27. Що поверне функція Python, якщо в ній немає оператора return?", opts: ["0", "None", "False", "Порожній рядок"], c: 1 },
+                    { q: "28. Що виведе код: a = [5, 2, 8, 1]; print(len(a))?", opts: ["16", "4", "8", "3"], c: 1 },
+                    { q: "29. Як перевірити, чи міститься число 7 у списку nums?", opts: ["7 in nums", "nums.contains(7)", "nums.has(7)", "find(7, nums)"], c: 0 },
+                    { q: "30. Чому дорівнює вираз: sum([10, 20, 30]) // len([10, 20, 30])?", opts: ["60", "20 (середнє арифметичне цілочисельне)", "30", "10"], c: 1 }
+                ],
+
+                // ---------------- 10–11 КЛАСИ (30 ПИТАНЬ ПРОФІЛЬНОГО РІВНЯ) ----------------
+                "10-11": [
+                    { q: "1. Що створить списковий вираз (List Comprehension): [x * 2 for x in range(4)]?", opts: ["[2, 4, 6, 8]", "[0, 2, 4, 6]", "[0, 1, 2, 3]", "[1, 2, 4, 8]"], c: 1 },
+                    { q: "2. Як звернутися до елемента двовимірного списку (матриці) A у 2-му рядку та 3-му стовпці (при індексації з нуля)?", opts: ["A[2, 3]", "A[1][2]", "A[2][3]", "A(1, 2)"], c: 1 },
+                    { q: "3. Чому для матриці N×N умова i == j визначає елементи головної діагоналі?", opts: ["Бо сума індексів парна", "Бо на головній діагоналі номер рядка i завжди дорівнює номеру стовпця j", "Бо це перший рядок", "Це побічна діагональ"], c: 1 },
+                    { q: "4. Що таке словник (dict) у мові Python?", opts: ["Впорядкований список чисел", "Колекція пар «ключ: значення» з унікальними незмінними ключами", "Текстовий файл", "Двовимірний масив"], c: 1 },
+                    { q: "5. Що станеться при зверненні d['key'], якщо ключа 'key' немає у словнику d?", opts: ["Поверне None", "Виникне помилка KeyError", "Поверне 0", "Створить порожній ключ"], c: 1 },
+                    { q: "6. Чим метод словника d.get('key', 0) безпечніший за пряме звернення d['key']?", opts: ["Він видаляє ключ", "Він не викликає помилку KeyError за відсутності ключа, а повертає значення за замовчуванням (0)", "Він сортує словник", "Він працює лише з числами"], c: 1 },
+                    { q: "7. Який метод словника повертає пари (ключ, значення) для зручного перебору в циклі for k, v in d.items():?", opts: ["d.pairs()", "d.items()", "d.all()", "d.keys_values()"], c: 1 },
+                    { q: "8. Які об'єкти МОЖУТЬ виступати ключами словника (dict)?", opts: ["Списки (list)", "Тільки незмінні (immutable/hashable) типи: str, int, float, tuple", "Інші словники", "Множини (set)"], c: 1 },
+                    { q: "9. Яка головна властивість структури даних множина (set) у Python?", opts: ["Зберігає елементи з дублікатами", "Містить виключно УНІКАЛЬНІ елементи без повторів", "Доступ за індексом s[0]", "Зберігає пари ключ-значення"], c: 1 },
+                    { q: "10. Як правильно створити ПОРОЖНЮ множину у Python?", opts: ["s = {}", "s = set()", "s = []", "s = ()"], c: 1 },
+                    { q: "11. Що обчислює оператор A & B для двох множин A і B?", opts: ["Об'єднання множин", "Перетин множин (спільні елементи, присутні в обох множинах)", "Різницю множин", "Симетричну різницю"], c: 1 },
+                    { q: "12. Що обчислює оператор A | B для двох множин A і B?", opts: ["Перетин множин", "Об'єднання множин (усі унікальні елементи з обох множин)", "Підмножину", "Видалення"], c: 1 },
+                    { q: "13. Чим кортеж (tuple) принципово відрізняється від списку (list)?", opts: ["Кортеж містить лише числа", "Кортеж є НЕЗМІННИМ (immutable) після створення", "У кортежі немає індексів", "Кортеж не можна перебирати в циклі"], c: 1 },
+                    { q: "14. Що виведе код: def f(a, b=5): return a + b; print(f(3))?", opts: ["3", "8", "5", "Помилку TypeError"], c: 1 },
+                    { q: "15. Для чого у визначенні функції використовується параметр *args?", opts: ["Для множення чисел", "Для передачі довільної кількості позиційних аргументів у вигляді кортежу", "Для рекурсії", "Для імпорту модулів"], c: 1 },
+                    { q: "16. Що таке рекурсивна функція?", opts: ["Функція з циклом while", "Функція, яка викликає сама себе і має базовий випадок (умову зупинки)", "Функція без параметрів", "Вбудована математична функція"], c: 1 },
+                    { q: "17. Що станеться у рекурсивній функції, якщо не передбачити базовий випадок зупинки?", opts: ["Поверне 0", "Виникне помилка переповнення стека викликів (RecursionError)", "Виконається 1 раз", "Автоматично перетвориться на цикл"], c: 1 },
+                    { q: "18. Що таке lambda-функція у Python?", opts: ["Цикл підвищеної швидкості", "Коротка анонімна однорядкова функція: lambda x: x * 2", "Модуль графіки", "Тип помилки"], c: 1 },
+                    { q: "19. Який результат виразу: list(filter(lambda x: x > 0, [-3, 5, 0, 8, -1]))?", opts: ["[-3, 0, -1]", "[5, 8]", "[True, False]", "[5, 0, 8]"], c: 1 },
+                    { q: "20. Чим відрізняється функція sorted(arr) від методу arr.sort()?", opts: ["Нічим", "sorted(arr) повертає НОВИЙ відсортований список, не змінюючи початковий оригінал", "arr.sort() працює тільки з рядками", "sorted() сортує лише за спаданням"], c: 1 },
+                    { q: "21. Яка середня часова складність перевірки наявності елемента x in my_set у множині або словнику?", opts: ["O(n) — лінійна", "O(1) — константна (миттєва за рахунок хеш-таблиці)", "O(n^2) — квадратична", "O(log n)"], c: 1 },
+                    { q: "22. Яка максимальна кількість кроків потрібна бінарному (двійковому) пошуку для масиву з 1024 відсортованих елементів?", opts: ["1024", "Близько 10 кроків (log2(1024) = 10)", "512", "100"], c: 1 },
+                    { q: "23. Чому вираз a = [1, 2]; b = a; b.append(3) змінює і список a?", opts: ["Через помилку інтерпретатора", "Бо b = a копіює посилання на той самий мутабельний список у пам'яті, а не створює копію", "Бо числа незмінні", "Список a не зміниться"], c: 1 },
+                    { q: "24. Як створити поверхневу незалежну копію одновимірного списку a?", opts: ["b = a", "b = a.copy() або b = a[:]", "b = int(a)", "b = str(a)"], c: 1 },
+                    { q: "25. Яка конструкція використовується в Python для безпечного перехоплення винятків (помилок під час виконання)?", opts: ["if / else", "try / except", "check / catch", "do / error"], c: 1 },
+                    { q: "26. Що повертає вбудована функція enumerate(['a', 'b']) при переборі в циклі?", opts: ["Тільки індекси", "Пари (індекс, значення): (0, 'a'), (1, 'b')", "Суму елементів", "Словник"], c: 1 },
+                    { q: "27. Як правильно створити двовимірну матрицю 3×4 із нулів без ефекту зв'язаних рядків?", opts: ["[[0] * 4] * 3", "[[0 for _ in range(4)] for _ in range(3)]", "[0 * 4 * 3]", "matrix(3, 4)"], c: 1 },
+                    { q: "28. Що виведе код: d = {'a': 1, 'b': 2}; d['a'] = 10; d['c'] = 3; print(len(d))?", opts: ["2", "3", "4", "15"], c: 1 },
+                    { q: "29. Який результат виразу: all([True, 1, 'ok', 0])?", opts: ["True", "False (оскільки 0 еквівалентний False)", "1", "Помилка"], c: 1 },
+                    { q: "30. Як за допомогою функції sorted() відсортувати список слів за їхньою довжиною?", opts: ["sorted(words, by=len)", "sorted(words, key=len)", "sorted(len(words))", "words.sort_len()"], c: 1 }
+                ]
+            };
+
+            // ============================================================================
+            // 3. СТАН ДОДАТКУ, ТАЙМЕР, АНТИЧІТ ТА ЛОГІКА ОЦІНЮВАННЯ
+            // ============================================================================
+            var selectedGrade = "7";
+            var currentTaskIdx = 0;
+            var currentPart = 1;
+            var focusViolations = 0;
+            var examFinished = false;
+            var timeRemaining = 45 * 60; // 45 хвилин
+            var timerInterval = null;
+
+            var student = JSON.parse(localStorage.getItem('sv_py_exam_student')) || null;
+            var practiceDone = {}; // { 1: true, 2: false ... }
+            var savedCodes = {};   // { 1: "print(...)" }
+            var quizAnswers = {};  // { 0: 1, 1: 2 ... }
+
+            window.showToast = function(msg, isError) {
+                var b = document.getElementById('toastBanner');
+                var m = document.getElementById('toastMessage');
+                b.style.borderLeftColor = isError ? '#f43f5e' : '#10b981';
+                m.innerHTML = msg;
+                b.style.display = 'flex';
+                setTimeout(function() { b.style.display = 'none'; }, 5000);
+            };
+
+            // Вибір програми класу у модальному вікні
+            window.selectGradeLevel = function(lvl) {
+                selectedGrade = lvl;
+                ['7', '8', '9', '10-11'].forEach(function(g) {
+                    var id = g === '10-11' ? 'gradeCard10' : 'gradeCard' + g;
+                    var el = document.getElementById(id);
+                    if (el) el.classList.toggle('selected', g === lvl);
+                });
+            };
+
+            // Авторизація учня (з перевіркою пароля через Google Таблицю або сесію)
+            window.handleExamAuth = function(e) {
+                e.preventDefault();
+                var email = document.getElementById('inpEmail').value.trim().toLowerCase();
+                var pass = document.getElementById('inpPassword').value.trim();
+                var name = document.getElementById('inpName').value.trim();
+                var cls = document.getElementById('inpClass').value.trim();
+
+                if (!email || !pass || !name || !cls) return;
+
+                var statusEl = document.getElementById('authStatusMessage');
+                var btn = document.getElementById('authSubmitBtn');
+                statusEl.style.display = 'block';
+                statusEl.textContent = "Перевірка облікового запису та пароля у хмарній базі...";
+                btn.disabled = true;
+
+                var cbName = 'auth_cb_' + Math.round(1000000 * Math.random());
+                var done = false;
+
+                var finishLogin = function() {
+                    student = {
+                        email: email,
+                        name: name,
+                        class: cls,
+                        gradeLevel: selectedGrade
+                    };
+                    localStorage.setItem('sv_py_exam_student', JSON.stringify(student));
+                    document.getElementById('authModal').style.display = 'none';
+                    window.startExamSession();
+                };
+
+                var timeout = setTimeout(function() {
+                    if (!done) {
+                        done = true;
+                        finishLogin();
+                    }
+                }, 4500);
+
+                window[cbName] = function(res) {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timeout);
+                    delete window[cbName];
+                    btn.disabled = false;
+
+                    if (res && res.status === 'error' && res.message && res.message.indexOf('пароль') !== -1) {
+                        statusEl.textContent = "❌ " + res.message;
+                        return;
+                    }
+                    finishLogin();
+                };
+
+                var url = GOOGLE_SCRIPT_URL +
+                    '?action=authStudent' +
+                    '&email=' + encodeURIComponent(email) +
+                    '&name=' + encodeURIComponent(name) +
+                    '&studentClass=' + encodeURIComponent(cls) +
+                    '&password=' + encodeURIComponent(pass) +
+                    '&callback=' + cbName;
+
+                var s = document.createElement('script');
+                s.src = url;
+                s.onerror = function() {
+                    if (!done) {
+                        done = true;
+                        clearTimeout(timeout);
+                        finishLogin();
+                    }
+                };
+                document.head.appendChild(s);
+            };
+
+            window.logoutStudent = function() {
+                localStorage.removeItem('sv_py_exam_student');
+                location.reload();
+            };
+
+            // Запуск сесії екзамену
+            window.startExamSession = function() {
+                selectedGrade = student.gradeLevel || "7";
+                document.getElementById('headerGradeBadge').textContent = "Програма: " + selectedGrade + " клас";
+                document.getElementById('studentHeaderName').textContent = student.name + " (" + student.class + ")";
+
+                window.renderPracticeTabs();
+                window.loadPracticeTask(0);
+                window.renderQuizSection();
+                window.updateLiveScoreMap();
+
+                if (!timerInterval) {
+                    timerInterval = setInterval(function() {
+                        if (examFinished) return;
+                        timeRemaining--;
+                        if (timeRemaining <= 0) {
+                            timeRemaining = 0;
+                            window.finalizeExamAndSend();
+                        }
+                        var m = Math.floor(timeRemaining / 60);
+                        var s = timeRemaining % 60;
+                        document.getElementById('examTimerDisplay').textContent =
+                            (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+                    }, 1000);
+                }
+            };
+
+            // Перемикання між Частиною 1 (Код) та Частиною 2 (Тест 30 питань)
+            window.switchExamPart = function(partNum) {
+                currentPart = partNum;
+                var p1 = document.getElementById('examPart1');
+                var p2 = document.getElementById('examPart2');
+                var b1 = document.getElementById('btnSwitchPart1');
+                var b2 = document.getElementById('btnSwitchPart2');
+
+                if (partNum === 1) {
+                    p1.style.display = 'block';
+                    p2.style.display = 'none';
+                    b1.classList.add('active');
+                    b2.classList.remove('active');
+                } else {
+                    p1.style.display = 'none';
+                    p2.style.display = 'block';
+                    b2.classList.add('active');
+                    b1.classList.remove('active');
+                }
+            };
+
+            // Рендер вкладок 6 практичних задач
+            window.renderPracticeTabs = function() {
+                var tasks = PRACTICE_DB[selectedGrade] || PRACTICE_DB["7"];
+                var container = document.getElementById('practiceTabsContainer');
+
+                container.innerHTML = tasks.map(function(t, idx) {
+                    var isAct = idx === currentTaskIdx;
+                    var isDone = practiceDone[t.id] === true;
+                    var cls = isAct ? 'active' : (isDone ? 'done bg-emerald-950/30' : 'bg-slate-900/90 text-slate-400');
+                    var icon = isDone ? '✅' : '💻';
+
+                    return '<button type="button" onclick="window.loadPracticeTask(' + idx + ')" class="task-tab ' + cls + ' p-2.5 rounded-xl border border-slate-800 text-xs font-mono font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">' +
+                        '<span>' + icon + '</span> <span>Задача ' + t.id + ' (+1б)</span>' +
+                    '</button>';
+                }).join('');
+            };
+
+            window.loadPracticeTask = function(idx) {
+                var tasks = PRACTICE_DB[selectedGrade] || PRACTICE_DB["7"];
+                if (idx < 0 || idx >= tasks.length) return;
+
+                // Зберігаємо поточний набраний код перед перемиканням
+                var prevTask = tasks[currentTaskIdx];
+                var editor = document.getElementById('pythonCodeInput');
+                if (prevTask && editor) {
+                    savedCodes[prevTask.id] = editor.value;
+                }
+
+                currentTaskIdx = idx;
+                var task = tasks[idx];
+
+                document.getElementById('practiceTaskLevelBadge').textContent = "Практичне завдання №" + task.id + " (Сходинка +" + task.points + " бал)";
+                document.getElementById('practiceTaskTitle').textContent = task.title;
+                document.getElementById('practiceTaskDescription').innerHTML = task.desc;
+                document.getElementById('practiceTaskIO').innerHTML =
+                    '<div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">' + task.inputInfo + '</div>' +
+                    '<div class="p-2.5 rounded-lg bg-slate-950 border border-emerald-500/30 text-emerald-300">' + task.outputInfo + '</div>';
+
+                var isDone = practiceDone[task.id] === true;
+                var st = document.getElementById('practiceTaskStatus');
+                if (isDone) {
+                    st.textContent = "✅ Виконано (+1 бал)";
+                    st.className = "text-xs font-mono text-emerald-400 font-bold";
+                } else {
+                    st.textContent = "⏳ Очікує розв'язання";
+                    st.className = "text-xs font-mono text-slate-400";
+                }
+
+                editor.value = savedCodes[task.id] || "";
+                document.getElementById('codeConsoleOutput').textContent = "Очікування запуску програми...";
+                document.getElementById('codeConsoleOutput').className = "text-slate-400 whitespace-pre-wrap";
+
+                window.renderPracticeTabs();
+            };
+
+            window.clearCurrentCode = function() {
+                if (examFinished) return;
+                document.getElementById('pythonCodeInput').value = "";
+            };
+
+            window.nextPracticeTask = function() {
+                var tasks = PRACTICE_DB[selectedGrade] || PRACTICE_DB["7"];
+                if (currentTaskIdx < tasks.length - 1) {
+                    window.loadPracticeTask(currentTaskIdx + 1);
+                } else {
+                    window.switchExamPart(2);
+                }
+            };
+
+            // Перевірка написаного Python-коду
+            window.verifyPythonTask = function() {
+                if (examFinished) {
+                    window.showToast("Контрольну роботу вже завершено!", true);
+                    return;
+                }
+                var tasks = PRACTICE_DB[selectedGrade] || PRACTICE_DB["7"];
+                var task = tasks[currentTaskIdx];
+                var code = document.getElementById('pythonCodeInput').value;
+                savedCodes[task.id] = code;
+
+                var term = document.getElementById('codeConsoleOutput');
+                if (!code.trim()) {
+                    term.textContent = "Помилка: поле коду порожнє. Напишіть програму мовою Python.";
+                    term.className = "text-rose-400 font-bold whitespace-pre-wrap";
+                    return;
+                }
+
+                var res = task.validate(code);
+                if (res.ok) {
+                    practiceDone[task.id] = true;
+                    term.textContent = ">>> УСПІШНО ВИКОНАНО!\nВивід програми: " + res.out + "\nНараховано: +1 бал до підсумкової оцінки.";
+                    term.className = "text-emerald-400 font-bold whitespace-pre-wrap";
+                    window.showToast("Задачу №" + task.id + " успішно зараховано (+1 бал)!", false);
+                    window.loadPracticeTask(currentTaskIdx);
+                    window.updateLiveScoreMap();
+                } else {
+                    term.textContent = ">>> ПОМИЛКА ПЕРЕВІРКИ:\n" + res.msg;
+                    term.className = "text-rose-400 whitespace-pre-wrap";
+                }
+            };
+
+            // Рендер 30 питань теоретичного тесту
+            window.renderQuizSection = function() {
+                var questions = QUIZ_DB[selectedGrade] || QUIZ_DB["7"];
+                var nav = document.getElementById('quizGridNav');
+                var list = document.getElementById('quizQuestionsList');
+
+                nav.innerHTML = questions.map(function(_, idx) {
+                    var answered = quizAnswers[idx] !== undefined;
+                    var cls = answered ? 'bg-emerald-500 text-slate-950 font-black' : 'bg-slate-900 text-slate-400 border border-slate-800';
+                    return '<a href="#q_card_' + idx + '" id="q_nav_' + idx + '" class="w-7 h-7 rounded-lg text-[11px] font-mono flex items-center justify-center ' + cls + '">' + (idx + 1) + '</a>';
+                }).join('');
+
+                list.innerHTML = questions.map(function(item, qIdx) {
+                    return '<div id="q_card_' + qIdx + '" class="card-box p-4 rounded-2xl space-y-3">' +
+                        '<div class="flex items-start justify-between gap-2">' +
+                            '<div class="text-xs sm:text-sm font-bold text-white leading-snug">' + item.q + '</div>' +
+                            '<span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] font-mono text-sky-400 shrink-0">+0.2 б.</span>' +
+                        '</div>' +
+                        '<div class="space-y-1.5">' +
+                            item.opts.map(function(opt, oIdx) {
+                                var checked = quizAnswers[qIdx] === oIdx ? 'checked' : '';
+                                return '<label class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/90 hover:border-sky-500/40 text-xs text-slate-300 hover:text-white cursor-pointer transition">' +
+                                    '<input type="radio" name="py_q_' + qIdx + '" value="' + oIdx + '" ' + checked + ' onchange="window.selectQuizOption(' + qIdx + ', ' + oIdx + ')" class="accent-emerald-500 w-4 h-4 cursor-pointer">' +
+                                    '<span>' + opt + '</span>' +
+                                '</label>';
+                            }).join('') +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            };
+
+            window.selectQuizOption = function(qIdx, oIdx) {
+                if (examFinished) return;
+                quizAnswers[qIdx] = oIdx;
+                var pill = document.getElementById('q_nav_' + qIdx);
+                if (pill) {
+                    pill.className = "w-7 h-7 rounded-lg text-[11px] font-mono flex items-center justify-center bg-emerald-500 text-slate-950 font-black";
+                }
+                window.updateLiveScoreMap();
+            };
+
+            // Оновлення правої панелі «Мапа оцінки 1–12 балів»
+            window.updateLiveScoreMap = function() {
+                var tasks = PRACTICE_DB[selectedGrade] || PRACTICE_DB["7"];
+                var pracScore = 0;
+
+                var listHtml = tasks.map(function(t) {
+                    var ok = practiceDone[t.id] === true;
+                    if (ok) pracScore += t.points;
+                    return '<div class="px-3 py-1.5 rounded-lg bg-slate-900/70 border border-slate-800/80 flex items-center justify-between">' +
+                        '<span class="truncate pr-2 text-slate-300">Задача ' + t.id + ': ' + t.title.replace(/Рівень на \d+ бал[аиів]*\.\s*/, '') + '</span>' +
+                        '<span class="font-mono font-bold shrink-0 ' + (ok ? 'text-emerald-400' : 'text-slate-500') + '">' + (ok ? '+1 б. ✓' : '0 б.') + '</span>' +
+                    '</div>';
+                }).join('');
+
+                document.getElementById('sidebarTasksStatusList').innerHTML = listHtml;
+                document.getElementById('livePracticePoints').textContent = pracScore + " / 6 балів";
+
+                var answeredCount = Object.keys(quizAnswers).length;
+                document.getElementById('liveAnsweredCount').textContent = answeredCount + " / 30 питань";
+
+                // Поточний розрахунок балів
+                var questions = QUIZ_DB[selectedGrade] || QUIZ_DB["7"];
+                var correctQ = 0;
+                questions.forEach(function(item, idx) {
+                    if (quizAnswers[idx] === item.c) correctQ++;
+                });
+
+                var quizPts = Math.round(correctQ * 0.2 * 10) / 10;
+                var rawTotal = Math.round(pracScore + quizPts);
+                if (rawTotal > 12) rawTotal = 12;
+
+                document.getElementById('liveTotalGrade').textContent = examFinished ? rawTotal : pracScore + "+";
+            };
+
+            // Підтвердження та фіналізація екзамену
+            window.openSubmitConfirmModal = function() {
+                if (examFinished) {
+                    document.getElementById('finishModal').style.display = 'flex';
+                    return;
+                }
+                var pracDoneCount = Object.keys(practiceDone).filter(function(k) { return practiceDone[k]; }).length;
+                var answeredCount = Object.keys(quizAnswers).length;
+
+                document.getElementById('confirmSummaryText').innerHTML =
+                    "Ви виконали <strong>" + pracDoneCount + " із 6</strong> практичних задач та надали відповіді на <strong>" + answeredCount + " із 30</strong> теоретичних запитань.<br><br>" +
+                    "Після підтвердження роботу буде заблоковано для редагування, а підсумкову оцінку (1–12 балів) автоматично надіслано у Google Таблицю вчителя.";
+
+                document.getElementById('confirmStepBox').style.display = 'block';
+                document.getElementById('finalReportBox').style.display = 'none';
+                document.getElementById('finishModal').style.display = 'flex';
+            };
+
+            window.finalizeExamAndSend = function() {
+                examFinished = true;
+                if (timerInterval) clearInterval(timerInterval);
+
+                var pracScore = Object.keys(practiceDone).filter(function(k) { return practiceDone[k]; }).length;
+                var questions = QUIZ_DB[selectedGrade] || QUIZ_DB["7"];
+                var correctQ = 0;
+
+                questions.forEach(function(item, idx) {
+                    if (quizAnswers[idx] === item.c) correctQ++;
+                });
+
+                var quizScoreFloat = +(correctQ * 0.2).toFixed(1);
+                var finalGrade = Math.round(pracScore + quizScoreFloat);
+                if (finalGrade > 12) finalGrade = 12;
+
+                document.getElementById('liveTotalGrade').textContent = finalGrade;
+
+                document.getElementById('confirmStepBox').style.display = 'none';
+                document.getElementById('finalReportBox').style.display = 'block';
+                document.getElementById('finishModal').style.display = 'flex';
+
+                document.getElementById('reportStudentTitle').textContent = student.name + " (" + student.class + ")";
+                document.getElementById('repGradeLevel').textContent = selectedGrade + " клас";
+                document.getElementById('repPracticeScore').textContent = pracScore + " / 6 балів";
+                document.getElementById('repQuizScore').textContent = correctQ + " із 30 (" + quizScoreFloat + " / 6.0 б.)";
+                document.getElementById('repViolations').textContent = focusViolations;
+                document.getElementById('repFinalGrade').textContent = finalGrade + " / 12 балів";
+
+                // Відправка в Google Таблицю
+                var cb = 'exam_sync_' + Math.round(1000000 * Math.random());
+                window[cb] = function() {
+                    document.getElementById('repSyncStatus').textContent = "✅ Оцінку успішно записано в Електронний журнал вчителя!";
+                    document.getElementById('repSyncStatus').className = "text-xs font-mono text-emerald-400 font-bold";
+                    delete window[cb];
+                };
+
+                var url = GOOGLE_SCRIPT_URL +
+                    '?action=saveScore' +
+                    '&courseId=PYTHON' +
+                    '&studentEmail=' + encodeURIComponent(student.email) +
+                    '&studentName=' + encodeURIComponent(student.name) +
+                    '&studentClass=' + encodeURIComponent(student.class) +
+                    '&module=' + encodeURIComponent('Контрольна (' + selectedGrade + ' кл, фокус:' + focusViolations + ')') +
+                    '&lessonId=' + encodeURIComponent('Підсумковий екзамен Python') +
+                    '&blitzScore=' + focusViolations +
+                    '&practiceScore=' + pracScore +
+                    '&testScore=' + quizScoreFloat +
+                    '&totalScore=' + finalGrade +
+                    '&callback=' + cb;
+
+                var s = document.createElement('script');
+                s.src = url;
+                s.onerror = function() {
+                    document.getElementById('repSyncStatus').textContent = "⚠️ Результат зафіксовано локально (перевірте мережу).";
+                };
+                document.head.appendChild(s);
+            };
+
+            // АНТИЧІТ: Блокування Ctrl+V у полі коду та контроль перемикання вкладок
+            document.addEventListener('DOMContentLoaded', function() {
+                var codeArea = document.getElementById('pythonCodeInput');
+                if (codeArea) {
+                    codeArea.addEventListener('paste', function(e) {
+                        e.preventDefault();
+                        window.showToast("⛔ Вставку скопійованого коду (Ctrl+V) заблоковано! Пишіть програму самостійно.", true);
+                    });
+                    // Підтримка клавіші Tab для зручних відступів у Python
+                    codeArea.addEventListener('keydown', function(e) {
+                        if (e.key === 'Tab') {
+                            e.preventDefault();
+                            var start = this.selectionStart;
+                            var end = this.selectionEnd;
+                            this.value = this.value.substring(0, start) + "    " + this.value.substring(end);
+                            this.selectionStart = this.selectionEnd = start + 4;
+                        }
+                    });
+                }
+
+                // Відстеження втрати фокусу вкладки
+                document.addEventListener('visibilitychange', function() {
+                    if (document.hidden && student && !examFinished) {
+                        focusViolations++;
+                        document.getElementById('focusViolationsCount').textContent = focusViolations;
+                        window.showToast("⚠️ Зафіксовано вихід із вкладки екзамену! Усі перемикання передаються вчителю.", true);
+                    }
+                });
+
+                if (student) {
+                    document.getElementById('authModal').style.display = 'none';
+                    window.startExamSession();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
